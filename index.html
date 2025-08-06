@@ -226,6 +226,14 @@
             display: none !important;
         }
 
+        .menu-item img {
+            width: 100%;
+            height: 200px;
+            object-fit: cover;
+            border-radius: 10px;
+            margin-bottom: 15px;
+        }
+
         @media (max-width: 768px) {
             .logo {
                 font-size: 2rem;
@@ -270,8 +278,6 @@
         </div>
     </div>
 
-    <img src="${item.image || 'images/default.jpg'}" alt="${item.name}" ... >
-
     <script>
         const menuData = {
             kopi: [
@@ -288,9 +294,9 @@
                     image: "kopi susu.jpeg"
                 },
                 {
-                    name: " Kopi Hitam Tobroek",
+                    name: "Kopi Hitam Tobroek",
                     price: 6000,
-                    description: "Kopi panas memghangatkan tubuh , perfect untuk cuaca dingin",
+                    description: "Kopi panas menghangatkan tubuh, perfect untuk cuaca dingin",
                     image: "kopi hitam.jpeg"
                 },
                 {
@@ -322,9 +328,9 @@
             ],
             makanan: [
                 {
-                    name: "Sate tusuk",
+                    name: "Sate Tusuk",
                     price: 1000,
-                    description: "sate bakar dengan bumbu yang melimpah racikan khusus, disajikan hangat",
+                    description: "Sate bakar dengan bumbu yang melimpah racikan khusus, disajikan hangat",
                     image: "sate tusuk.jpeg"
                 },
                 {
@@ -336,11 +342,8 @@
                 {
                     name: "Nasi Kucing Mini",
                     price: 5000,
-                    description: "nasi kucing khas Yogya dalam porsi mini, lengkap dengan ayam dan telur",
+                    description: "Nasi kucing khas Yogya dalam porsi mini, lengkap dengan ayam dan telur",
                     image: "nasi kucing.jpeg"
-                },
-                {
-                   
                 }
             ]
         };
@@ -366,6 +369,9 @@
                 itemsToShow = menuData[category] || [];
             }
 
+            // Filter out any invalid items (empty objects)
+            itemsToShow = itemsToShow.filter(item => item && item.name && item.price);
+
             itemsToShow.forEach((item, index) => {
                 const menuItem = createMenuItem(item, index);
                 menuGrid.appendChild(menuItem);
@@ -373,36 +379,42 @@
         }
 
         function createMenuItem(item, index) {
-    const div = document.createElement('div');
-    div.className = 'menu-item';
-    div.innerHTML = `
-        <img src="${item.image}" alt="${item.name}" style="width:100%; height:200px; object-fit:cover; border-radius:10px; margin-bottom:15px;">
-        <div class="item-header">
-            <div class="item-name">${item.name}</div>
-            <div class="item-price">Rp ${item.price.toLocaleString()}</div>
-        </div>
-        <div class="item-description">${item.description}</div>
-        <div class="item-actions">
-            <div class="quantity-controls">
-                <button class="qty-btn" onclick="changeQuantity('${item.name}', -1)">-</button>
-                <span class="qty-display" id="qty-${item.name.replace(/\s/g, '')}">${cart[item.name]?.quantity || 0}</span>
-                <button class="qty-btn" onclick="changeQuantity('${item.name}', 1)">+</button>
-            </div>
-            <button class="add-to-cart" onclick="addToCart('${item.name}', ${item.price})">Tambah</button>
-        </div>
-    `;
-    return div;
-}
-
+            const div = document.createElement('div');
+            div.className = 'menu-item';
+            
+            // Create a safe ID for the item
+            const safeId = item.name.replace(/\s+/g, '').replace(/[^a-zA-Z0-9]/g, '');
+            
+            div.innerHTML = `
+                <img src="${item.image || 'images/default.jpg'}" alt="${item.name}" style="width:100%; height:200px; object-fit:cover; border-radius:10px; margin-bottom:15px;">
+                <div class="item-header">
+                    <div class="item-name">${item.name}</div>
+                    <div class="item-price">Rp ${item.price.toLocaleString()}</div>
+                </div>
+                <div class="item-description">${item.description}</div>
+                <div class="item-actions">
+                    <div class="quantity-controls">
+                        <button class="qty-btn" onclick="changeQuantity('${item.name}', -1)">-</button>
+                        <span class="qty-display" id="qty-${safeId}">${cart[item.name]?.quantity || 0}</span>
+                        <button class="qty-btn" onclick="changeQuantity('${item.name}', 1)">+</button>
+                    </div>
+                    <button class="add-to-cart" onclick="addToCart('${item.name}', ${item.price})">Tambah</button>
+                </div>
+            `;
+            return div;
+        }
 
         function setupCategoryButtons() {
             const buttons = document.querySelectorAll('.category-btn');
             buttons.forEach(button => {
                 button.addEventListener('click', () => {
+                    // Remove active class from all buttons
                     buttons.forEach(btn => btn.classList.remove('active'));
+                    // Add active class to clicked button
                     button.classList.add('active');
                     
                     const category = button.getAttribute('data-category');
+                    currentCategory = category;
                     displayMenu(category);
                 });
             });
@@ -415,7 +427,9 @@
             
             cart[itemName].quantity = Math.max(0, cart[itemName].quantity + change);
             
-            const qtyDisplay = document.getElementById(`qty-${itemName.replace(/\s/g, '')}`);
+            // Create safe ID for the item
+            const safeId = itemName.replace(/\s+/g, '').replace(/[^a-zA-Z0-9]/g, '');
+            const qtyDisplay = document.getElementById(`qty-${safeId}`);
             if (qtyDisplay) {
                 qtyDisplay.textContent = cart[itemName].quantity;
             }
@@ -435,7 +449,9 @@
             cart[itemName].quantity += 1;
             cart[itemName].price = price;
             
-            const qtyDisplay = document.getElementById(`qty-${itemName.replace(/\s/g, '')}`);
+            // Create safe ID for the item
+            const safeId = itemName.replace(/\s+/g, '').replace(/[^a-zA-Z0-9]/g, '');
+            const qtyDisplay = document.getElementById(`qty-${safeId}`);
             if (qtyDisplay) {
                 qtyDisplay.textContent = cart[itemName].quantity;
             }
@@ -507,10 +523,8 @@
                 alert('Pesanan berhasil! Silakan tunggu konfirmasi dari kami.');
                 cart = {};
                 updateCartDisplay();
-                // Reset quantity displays
-                document.querySelectorAll('.qty-display').forEach(el => {
-                    el.textContent = '0';
-                });
+                // Reset quantity displays and refresh current view
+                displayMenu(currentCategory);
             }
         }
 
